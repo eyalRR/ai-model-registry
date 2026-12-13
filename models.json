@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "providers": {
+    "anthropic": {
+      "balanced": "claude-sonnet-4-6",
+      "fast": "claude-haiku-4-5"
+    },
+    "openai": {
+      "balanced": "gpt-4.1",
+      "fast": "gpt-4.1-mini"
+    }
+  }
+}
