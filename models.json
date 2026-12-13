@@ -2,12 +2,19 @@
   "schema_version": 1,
   "providers": {
     "anthropic": {
-      "balanced": "claude-sonnet-4-6",
-      "fast": "claude-haiku-4-5"
+      "flagship": "claude-opus-5-5",
+      "balanced": "claude-sonnet-5-5",
+      "fast": "claude-haiku-5-5"
     },
     "openai": {
-      "balanced": "gpt-4.1",
-      "fast": "gpt-4.1-mini"
+      "flagship": "gpt-6.3-astra",
+      "balanced": "gpt-6.2-sol",
+      "fast": "gpt-6-luna"
+    },
+    "google": {
+      "flagship": "gemini-4-carbon",
+      "balanced": "gemini-3.8-flash",
+      "fast": "gemini-3.5-flash-lite"
     }
   }
 }
