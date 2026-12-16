@@ -66,6 +66,8 @@ export function reply(client, messages) {
 }
 ```
 
+The Node client imports models.json instead of reading it from disk, so it
+also works when bundled to ESM or CommonJS (for example Netlify Functions).
 Call registry.close() on shutdown to stop polling. Python uses interval=300
 and timeout=5 in seconds (socket timeout). Node uses intervalMs=300000 and
 timeoutMs=5000. Omit the URL for local use. Call registry.refresh() manually

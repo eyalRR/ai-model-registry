@@ -3,8 +3,12 @@ import { createReadStream } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// Imported rather than read from disk, so bundlers (e.g. Netlify Functions)
+// embed it in the output and the client works without the file next to it.
+import bundled from './models.json' with { type: 'json' }
 
-const bundle = fileURLToPath(new URL('./models.json', import.meta.url))
+// Undefined once bundled to CommonJS, where import.meta is empty.
+const self = import.meta.url
 const name = /^[a-z][a-z0-9_-]{0,63}$/
 const id = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$/
 const limit = 1024 * 1024
@@ -54,10 +58,11 @@ async function download(url, timeout) {
 export async function createRegistry({ url, cache, intervalMs = 300000, timeoutMs = 5000 } = {}) {
   if (![intervalMs, timeoutMs].every(x => Number.isInteger(x) && x > 0 && x <= 2147483647))
     throw new Error('Expected positive millisecond timers within Node limits')
-  let data = await read(createReadStream(bundle))
+  let data = validate(structuredClone(bundled))
   if (cache) {
     cache = resolve(cache)
-    if (relative(cache, bundle) === '') throw new Error('Cache must be separate from models.json')
+    if (self && relative(cache, fileURLToPath(new URL('./models.json', self))) === '')
+      throw new Error('Cache must be separate from models.json')
     try {
       data = await read(createReadStream(cache))
     } catch (error) {
@@ -100,7 +105,13 @@ export async function createRegistry({ url, cache, intervalMs = 300000, timeoutM
   }
 }
 
-if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {
+// CLI: node model_registry.mjs [path] validates a release file (default: the bundled copy).
+// No top-level await, so the module can also be bundled to CommonJS.
+if (self && process.argv[1] && relative(process.argv[1], fileURLToPath(self)) === '') {
   if (process.argv.length > 3) throw new Error('Usage: node model_registry.mjs [path]')
-  await read(createReadStream(process.argv[2] ?? bundle))
+  const path = process.argv[2] ?? fileURLToPath(new URL('./models.json', self))
+  read(createReadStream(path)).catch(error => {
+    console.error(error.message)
+    process.exitCode = 1
+  })
 }
