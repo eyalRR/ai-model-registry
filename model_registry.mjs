@@ -55,6 +55,11 @@ async function download(url, timeout) {
   return read(response.body)
 }
 
+/**
+ * @param {{ url?: string, cache?: string, intervalMs?: number, timeoutMs?: number }} [options]
+ * @returns {Promise<{ model(provider: string, tier: string): string,
+ *   refresh(): Promise<boolean>, close(): void }>}
+ */
 export async function createRegistry({ url, cache, intervalMs = 300000, timeoutMs = 5000 } = {}) {
   if (![intervalMs, timeoutMs].every(x => Number.isInteger(x) && x > 0 && x <= 2147483647))
     throw new Error('Expected positive millisecond timers within Node limits')
