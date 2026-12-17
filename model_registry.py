@@ -11,14 +11,18 @@ from urllib.request import urlopen
 BUNDLE = Path(__file__).with_name("models.json")
 NAME = re.compile(r"[a-z][a-z0-9_-]{0,63}")
 MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}")
+LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 LIMIT = 1024 * 1024
 log = logging.getLogger(__name__)
 
 
 def validate(data):
-    if (not isinstance(data, dict) or data.keys() != {"schema_version", "providers"}
+    # version is optional, so older releases without it stay valid.
+    if (not isinstance(data, dict) or data.keys() - {"version"} != {"schema_version", "providers"}
             or isinstance(data["schema_version"], bool) or data["schema_version"] != 1):
         raise ValueError("Expected registry schema version 1")
+    if "version" in data and not (isinstance(data["version"], str) and LABEL.fullmatch(data["version"])):
+        raise ValueError("Invalid registry version")
     providers = data["providers"]
     if not isinstance(providers, dict) or not providers:
         raise ValueError("Expected providers")
@@ -82,6 +86,11 @@ class Registry:
 
     def model(self, provider, tier):
         return select_model(self._data, provider, tier)
+
+    @property
+    def version(self):
+        """The version of the map in use, or None for a release without one."""
+        return self._data.get("version")
 
     def refresh(self):
         if not self.url:

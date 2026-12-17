@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "version": "models-2026-12-17.1",
   "providers": {
     "anthropic": {
       "flagship": "claude-opus-5-5",
