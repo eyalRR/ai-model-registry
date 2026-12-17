@@ -88,8 +88,11 @@ There is no automatic provider or tier fallback.
 1. Use a dedicated public GitHub repository with Actions enabled. Restrict
    release and tag creation to trusted maintainers. Clients trust the URL and
    whoever can publish its latest asset.
-2. Edit models.json manually. Schema version 1 requires exactly schema_version
-   and providers. Provider and tier maps must be nonempty. Keys start with a
+2. Edit models.json manually. Schema version 1 requires schema_version and
+   providers, plus an optional version. Set version to the tag you will push
+   (letters, digits and `._-`, 64 characters maximum); the release fails if
+   they differ. Clients expose it as `registry.version` (None or null for a
+   release without one), so apps can log which map they use. Provider and tier maps must be nonempty. Keys start with a
    lowercase ASCII letter and allow lowercase letters, digits, underscores
    and hyphens (64 characters maximum). IDs start with an ASCII letter or
    digit and allow letters, digits and `._:/-` (256 characters maximum).
@@ -98,8 +101,8 @@ There is no automatic provider or tier fallback.
    intended commit, push a fresh tag, for example:
 
    ```sh
-   git tag models-001
-   git push origin models-001
+   git tag models-2026-12-17.1
+   git push origin models-2026-12-17.1
    ```
 
 4. The workflow checks both clients before publishing models.json as the

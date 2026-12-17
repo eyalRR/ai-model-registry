@@ -11,12 +11,17 @@ import bundled from './models.json' with { type: 'json' }
 const self = import.meta.url
 const name = /^[a-z][a-z0-9_-]{0,63}$/
 const id = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$/
+const label = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 const limit = 1024 * 1024
 const record = x => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length
 
 export function validate(data) {
-  if (record(data) !== 2 || data.schema_version !== 1 || !record(data.providers))
+  // version is optional, so older releases without it stay valid.
+  const versioned = Boolean(data) && Object.hasOwn(data, 'version')
+  if (record(data) !== 2 + versioned || data.schema_version !== 1 || !record(data.providers))
     throw new Error('Expected registry schema version 1 with providers')
+  if (versioned && (typeof data.version !== 'string' || !label.test(data.version)))
+    throw new Error('Invalid registry version')
   for (const [provider, tiers] of Object.entries(data.providers)) {
     if (!name.test(provider) || !record(tiers)) throw new Error('Invalid provider ' + provider)
     for (const [tier, model] of Object.entries(tiers)) {
@@ -57,7 +62,7 @@ async function download(url, timeout) {
 
 /**
  * @param {{ url?: string, cache?: string, intervalMs?: number, timeoutMs?: number }} [options]
- * @returns {Promise<{ model(provider: string, tier: string): string,
+ * @returns {Promise<{ model(provider: string, tier: string): string, readonly version: string | null,
  *   refresh(): Promise<boolean>, close(): void }>}
  */
 export async function createRegistry({ url, cache, intervalMs = 300000, timeoutMs = 5000 } = {}) {
@@ -105,6 +110,8 @@ export async function createRegistry({ url, cache, intervalMs = 300000, timeoutM
   const timer = url && setInterval(refresh, intervalMs).unref()
   return {
     model: (provider, tier) => selectModel(data, provider, tier),
+    // The version of the map in use, or null for a release without one.
+    get version() { return data.version ?? null },
     refresh,
     close: () => clearInterval(timer)
   }

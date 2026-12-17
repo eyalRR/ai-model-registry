@@ -11,7 +11,7 @@ import threading
 import time
 import unittest
 
-from model_registry import BUNDLE, LIMIT, validate
+from model_registry import BUNDLE, LIMIT, Registry, validate
 
 DEFAULTS = json.loads(BUNDLE.read_text())
 KEY = "anthropic balanced"
@@ -50,7 +50,8 @@ class Handler(BaseHTTPRequestHandler):
 class RegistryTest(unittest.TestCase):
     def test_schema_parity(self):
         bad = [None, {}, [], {"schema_version": True, "providers": DEFAULTS["providers"]},
-               dict(DEFAULTS, extra=1)]
+               dict(DEFAULTS, extra=1), dict(DEFAULTS, version=1), dict(DEFAULTS, version=""),
+               dict(DEFAULTS, version="bad version"), dict(DEFAULTS, version="x" * 65)]
         for providers in [{}, [], {"bad name": {"fast": "ok"}}, {"a": {}},
                           {"a": {"": "x"}}, {"a": {"fast": 1}}, {"a": {"fast": " "}}]:
             bad.append(dict(DEFAULTS, providers=providers))
@@ -62,6 +63,23 @@ class RegistryTest(unittest.TestCase):
           import assert from 'node:assert/strict'
           for (const data of JSON.parse(process.argv[1])) assert.throws(() => validate(data))
         """, json.dumps(bad)], check=True)
+
+    def test_version(self):
+        unversioned = json.loads(mapping("x"))
+        self.assertEqual(validate(unversioned), unversioned)
+        self.assertRegex(DEFAULTS["version"], r"^models-")
+        self.assertEqual(Registry().version, DEFAULTS["version"])
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "models.json"
+            cache.write_bytes(mapping("x"))
+            self.assertIsNone(Registry(cache=cache).version)
+        subprocess.run(["node", "--input-type=module", "-e", """
+          import {createRegistry, validate} from './model_registry.mjs'
+          import assert from 'node:assert/strict'
+          const [expected, unversioned] = JSON.parse(process.argv[1])
+          validate(unversioned)
+          assert.equal((await createRegistry()).version, expected)
+        """, json.dumps([DEFAULTS["version"], unversioned])], check=True)
 
     def test_validate_release_file(self):
         with tempfile.TemporaryDirectory() as directory:

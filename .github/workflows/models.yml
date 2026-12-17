@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check that models.json carries this tag as its version
+        run: test "$(jq -r .version models.json)" = "$GITHUB_REF_NAME"
       - name: Publish the validated dictionary
         env:
           GH_TOKEN: ${{ github.token }}
